@@ -1,7 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
@@ -11,10 +9,18 @@ import {
 } from 'lucide-react';
 import { ApiError, authApi, setStoredToken } from '../lib/api';
 import type { StaffDepartment, StaffUser } from '../types';
+import { AlertBanner } from './AlertBanner';
 
 interface AuthScreenProps {
   onAuthenticated: (user: StaffUser) => void;
   sessionNotice?: string | null;
+}
+
+interface AuthErrorState {
+  title: string;
+  message: string;
+  codeBadge?: string;
+  highlightFields?: boolean;
 }
 
 const DEPARTMENTS: StaffDepartment[] = [
@@ -23,6 +29,52 @@ const DEPARTMENTS: StaffDepartment[] = [
   'QC',
   'Warehouse',
 ];
+
+function formatAuthError(err: unknown, mode: 'login' | 'register'): AuthErrorState {
+  if (err instanceof ApiError) {
+    if (err.status === 429) {
+      return {
+        title: 'Batas Percobaan Login Tercapai',
+        message:
+          'Permintaan login dari perangkat ini melebihi batas 5 percobaan per menit. Tunggu hingga masa jeda berakhir sebelum mencoba lagi.',
+        codeBadge: 'HTTP 429',
+        highlightFields: false,
+      };
+    }
+    if (err.status === 401) {
+      return {
+        title: 'Email atau Kata Sandi Tidak Cocok',
+        message:
+          'Periksa kembali email internal dan kata sandi Anda, lalu coba masuk kembali.',
+        codeBadge: 'HTTP 401',
+        highlightFields: true,
+      };
+    }
+    if (err.status === 409) {
+      return {
+        title: 'Email Sudah Terdaftar',
+        message:
+          'Alamat email ini sudah memiliki akun internal. Silakan masuk atau gunakan alamat email lain.',
+        codeBadge: 'HTTP 409',
+        highlightFields: true,
+      };
+    }
+    return {
+      title: mode === 'login' ? 'Gagal Masuk ke Portal' : 'Registrasi Ditolak',
+      message: err.message,
+      codeBadge: `HTTP ${err.status}`,
+      highlightFields: err.status === 400,
+    };
+  }
+
+  return {
+    title: 'Server Tidak Dapat Dihubungi',
+    message:
+      'Koneksi ke backend API terputus. Pastikan layanan NestJS berjalan di http://localhost:3000.',
+    codeBadge: 'OFFLINE',
+    highlightFields: false,
+  };
+}
 
 export function AuthScreen({
   onAuthenticated,
@@ -35,10 +87,14 @@ export function AuthScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [department, setDepartment] = useState<StaffDepartment>('Sourcing');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [errorCode, setErrorCode] = useState<number | null>(null);
+  const [errorState, setErrorState] = useState<AuthErrorState | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [dismissedNotice, setDismissedNotice] = useState(false);
+
+  useEffect(() => {
+    setDismissedNotice(false);
+  }, [sessionNotice]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -50,8 +106,7 @@ export function AuthScreen({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-    setErrorCode(null);
+    setErrorState(null);
     setSuccessMsg(null);
     setSubmitting(true);
 
@@ -59,7 +114,7 @@ export function AuthScreen({
       if (mode === 'register') {
         await authApi.register({ name, email, password, department });
         setSuccessMsg(
-          'Akun staf berhasil didaftarkan (kata sandi ter-hash bcrypt). Silakan masuk dengan akun baru Anda.',
+          'Akun staf berhasil dibuat dan kata sandi telah di-hash menggunakan bcrypt. Silakan masuk dengan kredensial baru Anda.',
         );
         setMode('login');
         setPassword('');
@@ -69,16 +124,10 @@ export function AuthScreen({
         onAuthenticated(result.user);
       }
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-        setErrorCode(err.status);
-        if (err.status === 429) {
-          setCooldown(60);
-        }
-      } else {
-        setError(
-          'Tidak dapat terhubung ke server backend. Pastikan NestJS aktif di port 3000.',
-        );
+      const formatted = formatAuthError(err, mode);
+      setErrorState(formatted);
+      if (err instanceof ApiError && err.status === 429) {
+        setCooldown(60);
       }
     } finally {
       setSubmitting(false);
@@ -87,8 +136,7 @@ export function AuthScreen({
 
   function switchMode(nextMode: 'login' | 'register') {
     setMode(nextMode);
-    setError(null);
-    setErrorCode(null);
+    setErrorState(null);
     setSuccessMsg(null);
     setShowPassword(false);
   }
@@ -96,12 +144,15 @@ export function AuthScreen({
   function fillDemoAccount() {
     setEmail('rina@rycospices.com');
     setPassword('ryco2026');
-    setError(null);
-    setErrorCode(null);
+    setErrorState(null);
   }
 
+  const fieldErrorRing = errorState?.highlightFields
+    ? 'border-[#B43C24]/65 bg-[#FDF7F6] focus:border-[#B43C24] focus:ring-[#B43C24]/15'
+    : 'border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:border-[#2D5016] focus:ring-[#2D5016]/12';
+
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1.08fr_1fr]">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[1.06fr_1fr]">
       {/* Left Heritage Editorial Panel */}
       <section
         className="relative overflow-hidden text-white px-8 py-12 lg:px-16 lg:py-14 flex flex-col justify-between"
@@ -110,7 +161,6 @@ export function AuthScreen({
             'radial-gradient(circle at 82% 18%, rgba(201,169,89,0.14) 0%, transparent 45%), linear-gradient(155deg, #2D5016 0%, #182D0B 100%)',
         }}
       >
-        {/* Subtle decorative double botanical rings */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -bottom-24 w-[420px] h-[420px] rounded-full border border-[#C9A959]/22"
@@ -126,20 +176,20 @@ export function AuthScreen({
             alt="Ryco Spices"
             className="w-9 h-9 block drop-shadow-sm"
           />
-          <span className="font-bold tracking-[0.1em] text-lg text-white">
+          <span className="font-bold tracking-[0.11em] text-[17px] text-white">
             RYCO SPICES
           </span>
-          <span className="ml-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#C9A959]/15 text-[#E5C97B] border border-[#C9A959]/40">
+          <span className="ml-1 text-[11px] font-semibold tracking-[0.03em] px-2.5 py-0.5 rounded-full bg-[#C9A959]/15 text-[#E5C97B] border border-[#C9A959]/40">
             Internal Ops
           </span>
         </div>
 
-        <div className="max-w-md my-12 relative z-10">
+        <div className="max-w-[30rem] my-12 relative z-10">
           <div className="w-14 h-0.5 bg-[#C9A959] mb-6" />
-          <h1 className="font-heading text-4xl lg:text-[44px] font-bold leading-[1.14] text-white tracking-[-0.01em]">
+          <h1 className="type-display text-white">
             From Indonesian Soil to Global Table.
           </h1>
-          <p className="mt-5 text-[15px] leading-[1.7] text-[#DCE5D5]/95">
+          <p className="mt-5 text-[15.5px] leading-[1.72] text-[#E2EADC]/92 max-w-[48ch]">
             Portal operasional internal untuk memantau pasokan rempah langsung
             dari petani Maluku, Sulawesi, Papua, dan Sumatra serta menindaklanjuti
             permintaan sampel ekspor 500g dari{' '}
@@ -147,7 +197,7 @@ export function AuthScreen({
               href="https://web-spice.vercel.app/"
               target="_blank"
               rel="noreferrer"
-              className="text-[#E5C97B] underline decoration-[#C9A959]/60 underline-offset-4 hover:text-white transition-colors"
+              className="text-[#E5C97B] font-medium underline decoration-[#C9A959]/65 underline-offset-4 hover:text-white transition-colors"
             >
               web-spice.vercel.app
             </a>
@@ -164,7 +214,7 @@ export function AuthScreen({
           ].map((label) => (
             <span
               key={label}
-              className="inline-flex items-center gap-1.5 text-xs text-[#E5C97B] bg-white/5 border border-[#C9A959]/30 px-3 py-1.5 rounded-full"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#E5C97B] bg-white/5 border border-[#C9A959]/30 px-3 py-1.5 rounded-full"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#C9A959]" />
               {label}
@@ -175,62 +225,67 @@ export function AuthScreen({
 
       {/* Right Auth Form Panel */}
       <section className="bg-[#F5F1E8] flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[448px] bg-white rounded-2xl border border-[#2D5016]/14 card-elevated p-8 sm:p-10 animate-panel">
-          <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="w-full max-w-[464px] bg-white rounded-2xl border border-[#2D5016]/14 card-elevated p-8 sm:p-10 animate-panel">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-heading text-[28px] font-bold text-[#2D5016] leading-tight">
+              <h2 className="font-heading text-[28px] font-bold text-[#2D5016] leading-[1.2] tracking-[-0.012em]">
                 {mode === 'login' ? 'Masuk Portal Internal' : 'Daftar Akun Staf'}
               </h2>
-              <p className="text-sm text-[#5E6659] mt-1.5 leading-relaxed">
+              <p className="text-[14.5px] leading-[1.6] text-[#525B4E] mt-2 max-w-[38ch]">
                 {mode === 'login'
                   ? 'Gunakan akun staf Ryco Spices untuk mengakses pasokan dan request sample.'
-                  : 'Buat akun staf internal. Kata sandi otomatis di-hash dengan bcrypt.'}
+                  : 'Buat akun staf internal baru. Kata sandi otomatis di-hash dengan bcrypt.'}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-[#F8F6F0] border border-[#C9A959]/35 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#F8F6F0] border border-[#C9A959]/35 flex items-center justify-center shrink-0">
               <Lock className="w-4 h-4 text-[#8B4513]" />
             </div>
           </div>
 
-          <div className="mt-6">
-            {sessionNotice && !error && !successMsg && (
-              <div className="mb-4 p-3.5 rounded-xl bg-[#FBF3E0] border border-[#C9A959]/45 text-[#7F560D] text-xs flex items-start gap-2.5 animate-toast">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{sessionNotice}</span>
-              </div>
+          <div className="mt-6 space-y-4">
+            {sessionNotice && !dismissedNotice && !errorState && !successMsg && (
+              <AlertBanner
+                tone={sessionNotice.includes('401') ? 'warning' : 'info'}
+                title={
+                  sessionNotice.includes('401')
+                    ? 'Sesi Autentikasi Berakhir'
+                    : 'Keluar dari Portal'
+                }
+                message={sessionNotice}
+                codeBadge={sessionNotice.includes('401') ? 'HTTP 401' : undefined}
+                onDismiss={() => setDismissedNotice(true)}
+              />
             )}
 
             {successMsg && (
-              <div className="mb-4 p-3.5 rounded-xl bg-[#EBF3E6] border border-[#2D5016]/25 text-[#2D5016] text-xs flex items-start gap-2.5 animate-toast">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{successMsg}</span>
-              </div>
+              <AlertBanner
+                tone="success"
+                title="Registrasi Staf Berhasil"
+                message={successMsg}
+                onDismiss={() => setSuccessMsg(null)}
+              />
             )}
 
-            {error && (
-              <div className="mb-4 p-3.5 rounded-xl bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs flex items-start gap-2.5 animate-toast">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div className="leading-relaxed">
-                  {errorCode && (
-                    <strong className="mr-1">HTTP {errorCode}:</strong>
-                  )}
-                  <span>{error}</span>
-                  {errorCode === 429 && cooldown > 0 && (
-                    <div className="mt-1 font-semibold tabular-nums">
-                      Coba lagi dalam {cooldown} detik.
-                    </div>
-                  )}
-                </div>
-              </div>
+            {errorState && (
+              <AlertBanner
+                tone="error"
+                title={errorState.title}
+                message={errorState.message}
+                codeBadge={errorState.codeBadge}
+                cooldownSeconds={
+                  errorState.codeBadge === 'HTTP 429' ? cooldown : undefined
+                }
+                onDismiss={() => setErrorState(null)}
+              />
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 pt-1">
               {mode === 'register' && (
                 <>
                   <div>
                     <label
                       htmlFor="staff-name"
-                      className="block text-xs font-semibold text-[#5E6659] mb-1.5"
+                      className="block text-[13px] font-semibold tracking-[0.005em] text-[#2B3029] mb-1.5"
                     >
                       Nama lengkap
                     </label>
@@ -241,14 +296,14 @@ export function AuthScreen({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Contoh: Dimas Pratama"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
+                      className="w-full px-3.5 py-2.5 text-[15px] leading-normal rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="staff-dept"
-                      className="block text-xs font-semibold text-[#5E6659] mb-1.5"
+                      className="block text-[13px] font-semibold tracking-[0.005em] text-[#2B3029] mb-1.5"
                     >
                       Departemen
                     </label>
@@ -258,7 +313,7 @@ export function AuthScreen({
                       onChange={(e) =>
                         setDepartment(e.target.value as StaffDepartment)
                       }
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
+                      className="w-full px-3.5 py-2.5 text-[15px] leading-normal rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
                     >
                       {DEPARTMENTS.map((dept) => (
                         <option key={dept} value={dept}>
@@ -273,7 +328,7 @@ export function AuthScreen({
               <div>
                 <label
                   htmlFor="staff-email"
-                  className="block text-xs font-semibold text-[#5E6659] mb-1.5"
+                  className="block text-[13px] font-semibold tracking-[0.005em] text-[#2B3029] mb-1.5"
                 >
                   Email internal
                 </label>
@@ -282,9 +337,12 @@ export function AuthScreen({
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorState?.highlightFields) setErrorState(null);
+                  }}
                   placeholder="rina@rycospices.com"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
+                  className={`w-full px-3.5 py-2.5 text-[15px] leading-normal rounded-xl border focus:outline-none focus:ring-3 transition-all ${fieldErrorRing}`}
                 />
               </div>
 
@@ -292,13 +350,13 @@ export function AuthScreen({
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="staff-password"
-                    className="block text-xs font-semibold text-[#5E6659]"
+                    className="block text-[13px] font-semibold tracking-[0.005em] text-[#2B3029]"
                   >
                     Kata sandi
                   </label>
                   {mode === 'register' && password.length > 0 && (
                     <span
-                      className={`text-[11px] font-semibold tabular-nums ${
+                      className={`text-[12px] font-semibold tabular-nums ${
                         password.length >= 6
                           ? 'text-[#2D5016]'
                           : 'text-[#A63A24]'
@@ -317,9 +375,12 @@ export function AuthScreen({
                     required
                     minLength={6}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorState?.highlightFields) setErrorState(null);
+                    }}
                     placeholder="Minimal 6 karakter"
-                    className="w-full pl-3.5 pr-11 py-2.5 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/12 transition-all"
+                    className={`w-full pl-3.5 pr-11 py-2.5 text-[15px] leading-normal rounded-xl border focus:outline-none focus:ring-3 transition-all ${fieldErrorRing}`}
                   />
                   <button
                     type="button"
@@ -329,7 +390,7 @@ export function AuthScreen({
                         ? 'Sembunyikan kata sandi'
                         : 'Tampilkan kata sandi'
                     }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#5E6659] hover:text-[#2D5016] hover:bg-[#2D5016]/6 transition-colors cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#525B4E] hover:text-[#2D5016] hover:bg-[#2D5016]/6 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -343,7 +404,7 @@ export function AuthScreen({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full mt-2 py-3 px-5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] active:scale-[0.985] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.07em] uppercase shadow-sm hover:shadow transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full mt-2 py-3.5 px-5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] active:scale-[0.985] disabled:opacity-60 text-white text-[13px] font-semibold tracking-[0.08em] uppercase shadow-sm hover:shadow transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {submitting
@@ -354,7 +415,7 @@ export function AuthScreen({
               </button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-[#2D5016]/10 text-center text-[13px] text-[#5E6659]">
+            <div className="pt-5 border-t border-[#2D5016]/10 text-center text-[13.5px] text-[#525B4E]">
               {mode === 'login' ? (
                 <>
                   Belum punya akun internal?{' '}
@@ -381,15 +442,18 @@ export function AuthScreen({
             </div>
 
             {mode === 'login' && (
-              <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-[#F8F6F0] border border-[#2D5016]/10 flex items-center justify-between gap-2 text-xs text-[#5E6659]">
+              <div className="px-3.5 py-2.5 rounded-xl bg-[#F8F6F0] border border-[#2D5016]/10 flex items-center justify-between gap-2 text-[12.5px] text-[#4B5447]">
                 <div className="truncate">
                   <span className="font-semibold text-[#2D5016]">Demo:</span>{' '}
-                  <code>rina@rycospices.com</code> / <code>ryco2026</code>
+                  <span className="font-code text-[12px]">
+                    rina@rycospices.com
+                  </span>{' '}
+                  / <span className="font-code text-[12px]">ryco2026</span>
                 </div>
                 <button
                   type="button"
                   onClick={fillDemoAccount}
-                  className="inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#2D5016]/20 text-[11px] font-semibold text-[#2D5016] hover:border-[#2D5016] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-full bg-white border border-[#2D5016]/20 text-[11.5px] font-semibold text-[#2D5016] hover:border-[#2D5016] transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3 text-[#C9A959]" />
                   Isi otomatis

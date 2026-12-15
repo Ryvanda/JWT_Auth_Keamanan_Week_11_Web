@@ -9,7 +9,8 @@ import {
   type SampleStatus,
   type SpiceCommodity,
 } from '../types';
-import type { SampleRequestPayload } from '../lib/api';
+import { ApiError, type SampleRequestPayload } from '../lib/api';
+import { AlertBanner } from './AlertBanner';
 
 interface SampleModalProps {
   open: boolean;
@@ -49,7 +50,9 @@ export function SampleModal({
   const [status, setStatus] = useState<SampleStatus>('NEW_INQUIRY');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -135,11 +138,13 @@ export function SampleModal({
       );
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal menyimpan data request sample.',
-      );
+      setError({
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Gagal menyimpan data request sample.',
+        code: err instanceof ApiError ? `HTTP ${err.status}` : undefined,
+      });
     } finally {
       setSaving(false);
     }
@@ -178,9 +183,13 @@ export function SampleModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs">
-              {error}
-            </div>
+            <AlertBanner
+              tone="error"
+              title="Gagal Menyimpan Request Sample"
+              message={error.message}
+              codeBadge={error.code}
+              onDismiss={() => setError(null)}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
