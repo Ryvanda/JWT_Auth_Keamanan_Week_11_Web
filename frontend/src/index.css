@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #2D5016;
+  --color-primary-dark: #1F380F;
+  --color-secondary: #8B4513;
+  --color-accent: #C9A959;
+  --color-background: #F5F1E8;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F8F6F0;
+  --color-text: #333333;
+  --color-text-muted: #5E6659;
+  --color-border: rgba(45, 80, 22, 0.14);
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-body: 'Open Sans', Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

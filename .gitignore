@@ -1,0 +1,25 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Environment variables (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Internal planning, design drafts, reports & local root assets
+PRD.md
+DESIGN.md
+design-preview.html
+assets/
+/favicon*
+*.pdf
+*.docx
+
+# OS & temporary tooling files
+.DS_Store
+.playwright-mcp/
