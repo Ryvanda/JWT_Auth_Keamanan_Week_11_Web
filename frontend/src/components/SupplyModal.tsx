@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import {
   COMMODITY_META,
   SUPPLY_STATUS_LABEL,
@@ -46,6 +46,15 @@ export function SupplyModal({
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, saving, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,8 +140,14 @@ export function SupplyModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-2xl rounded-[12px] border border-[#2D5016]/20 shadow-xl max-h-[92vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-[#14200B]/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-backdrop"
+      onClick={() => !saving && onClose()}
+    >
+      <div
+        className="bg-white w-full max-w-2xl rounded-2xl border border-[#2D5016]/18 modal-elevated max-h-[92vh] overflow-y-auto animate-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#2D5016]/12 bg-[#F8F6F0]">
           <div>
             <h2 className="font-heading text-xl font-bold text-[#2D5016]">
@@ -145,7 +160,7 @@ export function SupplyModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#5E6659] hover:bg-[#2D5016]/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#5E6659] hover:text-[#2D5016] hover:bg-[#2D5016]/10 transition-colors cursor-pointer"
             aria-label="Tutup modal"
           >
             <X className="w-5 h-5" />
@@ -154,14 +169,14 @@ export function SupplyModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-lg bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs">
+            <div className="p-3 rounded-xl bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Komoditas *
               </label>
               <select
@@ -169,7 +184,7 @@ export function SupplyModal({
                 onChange={(e) =>
                   handleCommodityChange(e.target.value as SpiceCommodity)
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               >
                 {COMMODITIES.map((c) => (
                   <option key={c} value={c}>
@@ -180,7 +195,7 @@ export function SupplyModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Kode Batch *
               </label>
               <input
@@ -189,18 +204,18 @@ export function SupplyModal({
                 value={batchCode}
                 onChange={(e) => setBatchCode(e.target.value)}
                 placeholder="RY-NTM-2625"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Grade *
               </label>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               >
                 {meta.grades.map((g) => (
                   <option key={g} value={g}>
@@ -211,13 +226,13 @@ export function SupplyModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Status Batch
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SupplyStatus)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -228,7 +243,7 @@ export function SupplyModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Asal Pulau / Daerah *
               </label>
               <input
@@ -237,12 +252,12 @@ export function SupplyModal({
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
                 placeholder="Maluku (Banda Neira)"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Kelompok Tani / Pemasok *
               </label>
               <input
@@ -251,12 +266,12 @@ export function SupplyModal({
                 value={farmerGroup}
                 onChange={(e) => setFarmerGroup(e.target.value)}
                 placeholder="Koperasi Tani Pala Banda"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Volume Stok (kg) *
               </label>
               <input
@@ -266,12 +281,12 @@ export function SupplyModal({
                 step="0.01"
                 value={quantityKg}
                 onChange={(e) => setQuantityKg(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 tabular-nums"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Kadar Air QC (%) — maks. {meta.maxMoisture}%
               </label>
               <input
@@ -282,12 +297,12 @@ export function SupplyModal({
                 value={moisturePct}
                 onChange={(e) => setMoisturePct(e.target.value)}
                 placeholder="9.2"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 tabular-nums"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Kemasan
               </label>
               <input
@@ -295,19 +310,19 @@ export function SupplyModal({
                 value={packaging}
                 onChange={(e) => setPackaging(e.target.value)}
                 placeholder="25 kg jute bags"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#333333] mb-1">
+                <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                   Pelabuhan Muat
                 </label>
                 <select
                   value={port}
                   onChange={(e) => setPort(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016]"
                 >
                   {PORTS.map((p) => (
                     <option key={p} value={p}>
@@ -317,21 +332,21 @@ export function SupplyModal({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#333333] mb-1">
+                <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                   ETA Gudang
                 </label>
                 <input
                   type="date"
                   value={etaDate}
                   onChange={(e) => setEtaDate(e.target.value)}
-                  className="w-full px-2.5 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                  className="w-full px-2.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016]"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#333333] mb-1">
+            <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
               Catatan QC / Dokumen Ekspor (COO, Phyto, Fumigasi)
             </label>
             <textarea
@@ -339,23 +354,24 @@ export function SupplyModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Sun-dried, essential oil 10%, siap pengurusan Phytosanitary..."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+              className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-[#2D5016]/12">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#2D5016]/12">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-[#2D5016]/30 text-xs font-semibold text-[#2D5016] hover:bg-[#F8F6F0] cursor-pointer"
+              className="px-5 py-2.5 rounded-full border border-[#2D5016]/25 text-xs font-semibold text-[#2D5016] hover:bg-[#F8F6F0] transition-colors cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.06em] uppercase cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] active:scale-[0.985] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.06em] uppercase shadow-sm transition-all cursor-pointer"
             >
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {saving ? 'Menyimpan...' : 'Simpan Pasokan'}
             </button>
           </div>

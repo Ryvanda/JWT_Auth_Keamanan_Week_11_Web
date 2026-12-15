@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import {
   COMMODITY_META,
   COURIER_LABEL,
@@ -50,6 +50,15 @@ export function SampleModal({
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, saving, onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -137,8 +146,14 @@ export function SampleModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-2xl rounded-[12px] border border-[#2D5016]/20 shadow-xl max-h-[92vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-[#14200B]/45 backdrop-blur-[2px] flex items-center justify-center p-4 animate-backdrop"
+      onClick={() => !saving && onClose()}
+    >
+      <div
+        className="bg-white w-full max-w-2xl rounded-2xl border border-[#2D5016]/18 modal-elevated max-h-[92vh] overflow-y-auto animate-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#2D5016]/12 bg-[#F8F6F0]">
           <div>
             <h2 className="font-heading text-xl font-bold text-[#2D5016]">
@@ -154,7 +169,7 @@ export function SampleModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#5E6659] hover:bg-[#2D5016]/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#5E6659] hover:text-[#2D5016] hover:bg-[#2D5016]/10 transition-colors cursor-pointer"
             aria-label="Tutup modal"
           >
             <X className="w-5 h-5" />
@@ -163,14 +178,14 @@ export function SampleModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-lg bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs">
+            <div className="p-3 rounded-xl bg-[#FCECE9] border border-[#A63A24]/30 text-[#A63A24] text-xs">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Nama Buyer *
               </label>
               <input
@@ -179,12 +194,12 @@ export function SampleModal({
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
                 placeholder="John Smith"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Perusahaan *
               </label>
               <input
@@ -193,12 +208,12 @@ export function SampleModal({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="European Spice Import GmbH"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Negara Tujuan *
               </label>
               <input
@@ -207,12 +222,12 @@ export function SampleModal({
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 placeholder="Germany"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Email Buyer *
               </label>
               <input
@@ -221,12 +236,12 @@ export function SampleModal({
                 value={buyerEmail}
                 onChange={(e) => setBuyerEmail(e.target.value)}
                 placeholder="buyer@company.com"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 WhatsApp (opsional)
               </label>
               <input
@@ -234,12 +249,12 @@ export function SampleModal({
                 value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)}
                 placeholder="+49 170 1234567"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Komoditas Diminta *
               </label>
               <select
@@ -247,7 +262,7 @@ export function SampleModal({
                 onChange={(e) =>
                   handleCommodityChange(e.target.value as SpiceCommodity)
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               >
                 {COMMODITIES.map((c) => (
                   <option key={c} value={c}>
@@ -258,13 +273,13 @@ export function SampleModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Grade Sample *
               </label>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
               >
                 {meta.grades.map((g) => (
                   <option key={g} value={g}>
@@ -276,7 +291,7 @@ export function SampleModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#333333] mb-1">
+                <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                   Berat Sample (g)
                 </label>
                 <input
@@ -284,11 +299,11 @@ export function SampleModal({
                   min={50}
                   value={sampleWeightGrams}
                   onChange={(e) => setSampleWeightGrams(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 tabular-nums"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#333333] mb-1">
+                <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                   Est. Vol (kg/bln)
                 </label>
                 <input
@@ -297,19 +312,19 @@ export function SampleModal({
                   value={estMonthlyVolumeKg}
                   onChange={(e) => setEstMonthlyVolumeKg(e.target.value)}
                   placeholder="500"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 tabular-nums"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Kurir Pengiriman
               </label>
               <select
                 value={courier}
                 onChange={(e) => setCourier(e.target.value as SampleCourier)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white"
               >
                 {COURIERS.map((c) => (
                   <option key={c} value={c}>
@@ -320,7 +335,7 @@ export function SampleModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Nomor Resi / AWB
               </label>
               <input
@@ -328,18 +343,18 @@ export function SampleModal({
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value)}
                 placeholder="AWB-8842190341"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#333333] mb-1">
+              <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
                 Status Tracking Sample
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SampleStatus)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25 bg-white"
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white"
               >
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -351,7 +366,7 @@ export function SampleModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#333333] mb-1">
+            <label className="block text-xs font-semibold text-[#5E6659] mb-1.5">
               Catatan Spesifikasi / Feedback Buyer
             </label>
             <textarea
@@ -359,23 +374,24 @@ export function SampleModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Target CIF Rotterdam, butuh COA & Phytosanitary..."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#2D5016]/25"
+              className="w-full px-3.5 py-2 text-sm rounded-xl border border-[#2D5016]/22 bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#2D5016] focus:ring-3 focus:ring-[#2D5016]/10 transition-all"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-[#2D5016]/12">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#2D5016]/12">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-[#2D5016]/30 text-xs font-semibold text-[#2D5016] hover:bg-[#F8F6F0] cursor-pointer"
+              className="px-5 py-2.5 rounded-full border border-[#2D5016]/25 text-xs font-semibold text-[#2D5016] hover:bg-[#F8F6F0] transition-colors cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.06em] uppercase cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2D5016] hover:bg-[#1F380F] active:scale-[0.985] disabled:opacity-60 text-white text-xs font-semibold tracking-[0.06em] uppercase shadow-sm transition-all cursor-pointer"
             >
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {saving ? 'Menyimpan...' : 'Simpan Request Sample'}
             </button>
           </div>
